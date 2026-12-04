@@ -1509,11 +1509,187 @@
       <div class="area-chip" onclick="filterEvents('আলোচনা', this)">আলোচনা ও সভা</div>
     </div>
 
-    <!-- ইভেন্ট কার্ড লিস্ট -->
+<!-- ইভেন্ট কার্ড লিস্ট -->
     <div class="page-listings" id="eventListings"></div>
   </div>
-  
+
+  <!-- ১৪. ইন্টারঅ্যাক্টিভ এক্সপ্লোর ও উপজেলা ম্যাপ স্লাইড পেজ -->
+  <div class="slide-page" id="explorePage" style="z-index: 650;">
+    <div class="top-sub-header" style="justify-content: space-between;">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <button class="btn-circle" onclick="closeExplorePage()"><i class="fa-solid fa-arrow-left"></i></button>
+        <div>
+          <h3>নারায়ণগঞ্জ এক্সপ্লোর</h3>
+          <p style="font-size: 12px; color: var(--text-muted);">মানচিত্র ও উপজেলা ভিত্তিক গাইড</p>
+        </div>
+      </div>
+      <span id="expResultCount" style="font-size: 11px; background: var(--primary-light); color: var(--primary); padding: 3px 10px; border-radius: 20px; font-weight: 700;">০টি তথ্য</span>
+    </div>
+
+    <!-- কুইক উপজেলা সিলেক্ট চিপস -->
+    <div class="area-filter-scroll" id="exploreAreaChips" style="background: #FFFFFF; border-bottom: 1px solid var(--border); padding-top: 8px; padding-bottom: 8px;">
+      <div class="area-chip active" data-area="সব এলাকা" onclick="selectExploreArea('সব এলাকা')"><i class="fa-solid fa-map"></i> সব এলাকা</div>
+      <div class="area-chip" data-area="চাষাড়া" onclick="selectExploreArea('চাষাড়া')">চাষাড়া / সদর</div>
+      <div class="area-chip" data-area="সিদ্ধিরগঞ্জ" onclick="selectExploreArea('সিদ্ধিরগঞ্জ')">সিদ্ধিরগঞ্জ</div>
+      <div class="area-chip" data-area="ফতুল্লা" onclick="selectExploreArea('ফতুল্লা')">ফতুল্লা</div>
+      <div class="area-chip" data-area="বন্দর" onclick="selectExploreArea('বন্দর')">বন্দর</div>
+      <div class="area-chip" data-area="সোনারগাঁও" onclick="selectExploreArea('সোনারগাঁও')">সোনারগাঁও</div>
+      <div class="area-chip" data-area="রূপগঞ্জ" onclick="selectExploreArea('রূপগঞ্জ')">রূপগঞ্জ</div>
+      <div class="area-chip" data-area="আড়াইহাজার" onclick="selectExploreArea('আড়াইহাজার')">আড়াইহাজার</div>
+    </div>
+
+    <div style="padding: 12px 20px 95px; display: flex; flex-direction: column; gap: 12px;">
+      
+      <!-- অফলাইন ইন্টারঅ্যাক্টিভ কালারফুল SVG ম্যাপ কার্ড -->
+      <div style="background: #FFFFFF; border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.02);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+          <span style="font-size: 12.5px; font-weight: 700; color: #0F172A;"><i class="fa-solid fa-hand-pointer" style="color: var(--primary); margin-right: 4px;"></i> মানচিত্রে উপজেলায় ট্যাপ করুন</span>
+          <span style="font-size: 10px; background: #DCFCE7; color: #166534; padding: 2px 7px; border-radius: 4px; font-weight: 600;">অফলাইন ম্যাপ</span>
+        </div>
+
+<div style="position: relative; overflow: hidden; border-radius: 12px; background: #F0F9FF; border: 1px solid #BAE6FD;">
+          <!-- জুম অবস্থায় পুরো জেলায় ফেরার বাটন -->
+          <button id="resetMapZoomBtn" onclick="selectExploreArea('সব এলাকা')" style="display: none; position: absolute; top: 10px; left: 10px; z-index: 10; background: #0F172A; color: #FFFFFF; border: none; padding: 5px 11px; border-radius: 20px; font-size: 11px; font-weight: 700; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.2);">
+            <i class="fa-solid fa-compress"></i> পুরো জেলা দেখুন
+          </button>
+
+<svg id="ngSvgMap" viewBox="0 0 360 280" style="width: 100%; height: auto; display: block;">
+            <!-- ১. নদ-নদীসমূহ (Background Rivers) -->
+            <!-- শীতলক্ষ্যা নদী -->
+            <path d="M138,4 C144,85 136,165 128,262" fill="none" stroke="#93C5FD" stroke-width="8" stroke-linecap="round" />
+            <!-- পুরাতন ব্রহ্মপুত্র নদ -->
+            <path d="M225,8 C236,80 222,135 202,162" fill="none" stroke="#BAE6FD" stroke-width="5.5" stroke-linecap="round" />
+            <!-- মেঘনা নদী (পূর্ব সীমানা) -->
+            <path d="M312,18 C328,95 322,180 296,255" fill="none" stroke="#93C5FD" stroke-width="10" stroke-linecap="round" />
+            <!-- বুড়িগঙ্গা ও ধলেশ্বরী নদী (পশ্চিম ও দক্ষিণ সীমানা) -->
+            <path d="M26,145 C22,190 32,235 128,258" fill="none" stroke="#93C5FD" stroke-width="7.5" stroke-linecap="round" />
+
+            <!-- ২. উপজেলা ও অঞ্চলসমূহ (Interactive Regions) -->
+            <!-- রূপগঞ্জ -->
+            <g class="map-region" data-area="রূপগঞ্জ" data-cx="88" data-cy="58" onclick="selectExploreArea('রূপগঞ্জ')" style="cursor: pointer; transition: opacity 0.35s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);">
+              <path class="region-shape" d="M38,22 Q95,12 135,20 L142,88 Q90,98 42,82 Q28,52 38,22 Z" fill="#FDE68A" stroke="#D97706" stroke-width="1.5" />
+              <text x="88" y="54" text-anchor="middle" dominant-baseline="middle" font-size="13" font-weight="800" fill="#78350F" style="pointer-events: none;">রূপগঞ্জ</text>
+              <text x="88" y="69" text-anchor="middle" dominant-baseline="middle" font-size="8.5" font-weight="600" fill="#92400E" style="pointer-events: none;">(ভুলতা • পূর্বাচল)</text>
+            </g>
+
+            <!-- আড়াইহাজার -->
+            <g class="map-region" data-area="আড়াইহাজার" data-cx="234" data-cy="62" onclick="selectExploreArea('আড়াইহাজার')" style="cursor: pointer; transition: opacity 0.35s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);">
+              <path class="region-shape" d="M150,20 Q225,14 298,26 Q320,62 310,102 Q235,112 154,92 Z" fill="#DDD6FE" stroke="#7C3AED" stroke-width="1.5" />
+              <text x="234" y="58" text-anchor="middle" dominant-baseline="middle" font-size="13" font-weight="800" fill="#4C1D95" style="pointer-events: none;">আড়াইহাজার</text>
+              <text x="234" y="73" text-anchor="middle" dominant-baseline="middle" font-size="8.5" font-weight="600" fill="#5B21B6" style="pointer-events: none;">(গোপালদী • বিশনন্দী)</text>
+            </g>
+
+            <!-- সিদ্ধিরগঞ্জ -->
+            <g class="map-region" data-area="সিদ্ধিরগঞ্জ" data-cx="87" data-cy="118" onclick="selectExploreArea('সিদ্ধিরগঞ্জ')" style="cursor: pointer; transition: opacity 0.35s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);">
+              <path class="region-shape" d="M44,92 Q90,102 134,94 L132,142 L42,142 Q38,118 44,92 Z" fill="#BAE6FD" stroke="#0284C7" stroke-width="1.5" />
+              <text x="87" y="114" text-anchor="middle" dominant-baseline="middle" font-size="12" font-weight="800" fill="#0C4A6E" style="pointer-events: none;">সিদ্ধিরগঞ্জ</text>
+              <text x="87" y="128" text-anchor="middle" dominant-baseline="middle" font-size="8" font-weight="600" fill="#0369A1" style="pointer-events: none;">(শিমরাইল • আদমজী)</text>
+            </g>
+
+            <!-- সোনারগাঁও -->
+            <g class="map-region" data-area="সোনারগাঁও" data-cx="240" data-cy="166" onclick="selectExploreArea('সোনারগাঁও')" style="cursor: pointer; transition: opacity 0.35s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);">
+              <path class="region-shape" d="M154,98 Q235,116 310,108 Q316,168 294,222 Q245,232 212,222 L196,154 L152,148 Z" fill="#FED7AA" stroke="#EA580C" stroke-width="1.5" />
+              <text x="242" y="162" text-anchor="middle" dominant-baseline="middle" font-size="13" font-weight="800" fill="#7C2D12" style="pointer-events: none;">সোনারগাঁও</text>
+              <text x="242" y="177" text-anchor="middle" dominant-baseline="middle" font-size="8.5" font-weight="600" fill="#9A3412" style="pointer-events: none;">(পানাম • কাঁচপুর)</text>
+            </g>
+
+            <!-- ফতুল্লা -->
+            <g class="map-region" data-area="ফতুল্লা" data-cx="61" data-cy="188" onclick="selectExploreArea('ফতুল্লা')" style="cursor: pointer; transition: opacity 0.35s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);">
+              <path class="region-shape" d="M36,148 L88,148 L90,232 Q56,236 32,216 Q28,182 36,148 Z" fill="#FBCFE8" stroke="#DB2777" stroke-width="1.5" />
+              <text x="61" y="185" text-anchor="middle" dominant-baseline="middle" font-size="12" font-weight="800" fill="#831843" style="pointer-events: none;">ফতুল্লা</text>
+              <text x="61" y="199" text-anchor="middle" dominant-baseline="middle" font-size="8" font-weight="600" fill="#9D174D" style="pointer-events: none;">(পঞ্চবটি • বিসিক)</text>
+            </g>
+
+            <!-- চাষাড়া ও সদর -->
+            <g class="map-region" data-area="চাষাড়া" data-cx="111" data-cy="190" onclick="selectExploreArea('চাষাড়া')" style="cursor: pointer; transition: opacity 0.35s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);">
+              <path class="region-shape" d="M92,148 L130,148 L128,236 Q108,240 94,232 Z" fill="#BBF7D0" stroke="#16A34A" stroke-width="1.5" />
+              <text x="111" y="183" text-anchor="middle" dominant-baseline="middle" font-size="11" font-weight="800" fill="#064E3B" style="pointer-events: none;">চাষাড়া</text>
+              <text x="111" y="197" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" fill="#065F46" style="pointer-events: none;">(সদর)</text>
+            </g>
+
+            <!-- বন্দর -->
+            <g class="map-region" data-area="বন্দর" data-cx="172" data-cy="194" onclick="selectExploreArea('বন্দর')" style="cursor: pointer; transition: opacity 0.35s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);">
+              <path class="region-shape" d="M140,152 L192,158 L206,234 Q172,244 138,236 Z" fill="#A5F3FC" stroke="#0891B2" stroke-width="1.5" />
+              <text x="172" y="191" text-anchor="middle" dominant-baseline="middle" font-size="12.5" font-weight="800" fill="#164E63" style="pointer-events: none;">বন্দর</text>
+              <text x="172" y="205" text-anchor="middle" dominant-baseline="middle" font-size="8" font-weight="600" fill="#155E75" style="pointer-events: none;">(মদনপুর)</text>
+            </g>
+
+            <!-- ৩. প্রধান মহাসড়ক ও রেললাইন (Highways & Railway Overlays) -->
+            <g style="pointer-events: none; opacity: 0.85;">
+              <!-- ঢাকা-চট্টগ্রাম মহাসড়ক (N1) -->
+              <path d="M22,100 L155,112 L288,188" fill="none" stroke="#EF4444" stroke-width="2.2" stroke-linecap="round" />
+              <path d="M22,100 L155,112 L288,188" fill="none" stroke="#FFFFFF" stroke-width="0.8" stroke-dasharray="4,3" />
+              
+              <!-- ঢাকা-সিলেট মহাসড়ক (N2) -->
+              <path d="M155,112 L120,45 L142,10" fill="none" stroke="#F97316" stroke-width="2" stroke-linecap="round" />
+              
+              <!-- চাষাড়া-ঢাকা রেললাইন -->
+              <path d="M48,144 L106,174 L112,226" fill="none" stroke="#334155" stroke-width="1.5" stroke-dasharray="3,2" />
+
+              <!-- নদীর নাম লেবেল -->
+              <text x="134" y="246" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0369A1">শীতলক্ষ্যা</text>
+              <text x="315" y="242" text-anchor="end" font-size="7.5" font-weight="700" fill="#0369A1">মেঘনা নদী</text>
+              <text x="48" y="244" text-anchor="start" font-size="7.5" font-weight="700" fill="#0369A1">বুড়িগঙ্গা</text>
+
+              <!-- উত্তর দিক নির্দেশক কম্পাস (Top-Right) -->
+              <g transform="translate(334, 24)">
+                <circle cx="0" cy="0" r="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
+                <polygon points="0,-8 -3,0 3,0" fill="#EF4444" />
+                <polygon points="0,8 -3,0 3,0" fill="#94A3B8" />
+                <text x="0" y="-14" text-anchor="middle" font-size="7" font-weight="800" fill="#334155">N</text>
+              </g>
+
+              <!-- নিচের ছোট ম্যাপ লিজেন্ড -->
+              <rect x="8" y="256" width="344" height="19" rx="5" fill="rgba(255,255,255,0.88)" stroke="#E2E8F0" stroke-width="0.8" />
+              <line x1="18" y1="265.5" x2="34" y2="265.5" stroke="#93C5FD" stroke-width="4" stroke-linecap="round" />
+              <text x="39" y="268" font-size="8" font-weight="600" fill="#334155">নদ-নদী</text>
+
+              <line x1="88" y1="265.5" x2="106" y2="265.5" stroke="#EF4444" stroke-width="2.2" />
+              <text x="111" y="268" font-size="8" font-weight="600" fill="#334155">ঢাকা-চট্টগ্রাম মহাসড়ক</text>
+
+              <line x1="212" y1="265.5" x2="228" y2="265.5" stroke="#F97316" stroke-width="2" />
+              <text x="233" y="268" font-size="8" font-weight="600" fill="#334155">সিলেট হাইওয়ে</text>
+
+              <line x1="302" y1="265.5" x2="318" y2="265.5" stroke="#334155" stroke-width="1.5" stroke-dasharray="3,2" />
+              <text x="322" y="268" font-size="8" font-weight="600" fill="#334155">রেলপথ</text>
+            </g>
+          </svg>
+		  </div>
+      </div>
+
+      <!-- উপজেলার সংক্ষিপ্ত পরিচিতি কার্ড -->
+      <div style="background: linear-gradient(135deg, #F0FDF4 0%, #FFFFFF 100%); border: 1px solid #BBF7D0; border-radius: var(--radius); padding: 13px 14px;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+          <div id="expRegionTitle" style="font-size: 15.5px; font-weight: 800; color: #0F5132;">সমগ্র নারায়ণগঞ্জ জেলা</div>
+          <span id="expRegionBadge" style="font-size: 10px; background: #DCFCE7; color: #166534; padding: 2px 8px; border-radius: 6px; font-weight: 700; flex-shrink: 0;">৫টি উপজেলা</span>
+        </div>
+        <p id="expRegionDesc" style="font-size: 12px; color: #334155; margin-top: 6px; line-height: 1.55;"></p>
+        <div id="expRegionStats" style="font-size: 11px; font-weight: 600; color: #15803D; margin-top: 8px; padding-top: 6px; border-top: 1px dashed #BBF7D0;"></div>
+      </div>
+
+      <!-- ক্যাটাগরি ফিল্টার ড্রপডাউন বার -->
+      <div style="background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+        <label for="exploreCatSelect" style="font-size: 12.5px; font-weight: 700; color: #1E293B; white-space: nowrap;">
+          <i class="fa-solid fa-filter" style="color: var(--primary); margin-right: 4px;"></i> ক্যাটাগরি:
+        </label>
+        <select id="exploreCatSelect" onchange="setExploreCategory(this.value)" style="flex: 1; padding: 7px 10px; border-radius: 8px; border: 1px solid #CBD5E1; background: #F8FAFC; font-size: 13px; font-weight: 600; color: #0F172A; outline: none;">
+          <option value="সব">সব ক্যাটাগরি একসাথে</option>
+          <option value="স্বাস্থ্য">হাসপাতাল ও স্বাস্থ্য সেবা</option>
+          <option value="ব্যাংক">ব্যাংক ও মোবাইল ব্যাংকিং</option>
+          <option value="শিক্ষা">শিক্ষা প্রতিষ্ঠান</option>
+          <option value="রেস্টুরেন্ট">রেস্টুরেন্ট ও খাবার</option>
+          <option value="পরিবহন">পরিবহন ও রুট</option>
+          <option value="প্রশাসন">প্রশাসন ও জরুরি সেবা</option>
+        </select>
+      </div>
+
+      <!-- ফিল্টার করা প্রতিষ্ঠানের তালিকা -->
+      <div id="exploreListings" style="display: flex; flex-direction: column; gap: 12px;"></div>
+    </div>
+  </div>
+
   <script src="tools.js"></script>
   <script src="app.js"></script>
+  <script src="explore.js"></script>
 </body>
 </html>

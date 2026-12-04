@@ -2052,16 +2052,19 @@ function syncBottomNavState() {
     setActiveNav('nav-events');
   } else if (document.getElementById('bookmarkPage')?.classList.contains('open')) {
     setActiveNav('nav-saved');
+  } else if (document.getElementById('explorePage')?.classList.contains('open')) {
+  setActiveNav('nav-explore');
   } else if (document.getElementById('categoryPage')?.classList.contains('open') && currentCategory === 'সব') {
     setActiveNav('nav-explore');
   } else {
     setActiveNav('nav-home');
-  }
+  } 
 }
 
 function closeAllSlidePages() {
   if (typeof closeMfsLimit === 'function') closeMfsLimit();
   if (typeof closeMfsCalculator === 'function') closeMfsCalculator();
+  if (typeof closeExplorePage === 'function') closeExplorePage();
   closeCareCenters();
   closeInstitutionResults();
   closeDetails();
@@ -2087,9 +2090,9 @@ function switchBottomTab(tab) {
     openBookmarkPage();
     setActiveNav('nav-saved');
   } else if (tab === 'explore') {
-    openCategoryPage('সব', 'সকল তালিকা');
-    setActiveNav('nav-explore');
-  }
+  if (typeof openExplorePage === 'function') openExplorePage();
+  setActiveNav('nav-explore');
+}
 }
 
 function goHome() {
@@ -2112,6 +2115,7 @@ window.onpopstate = function() {
   else if (document.getElementById('bookmarkPage')?.classList.contains('open')) closeBookmarkPage();
   else if (document.getElementById('categoryPage')?.classList.contains('open')) closeCategoryPage();
   else if (document.getElementById('eventPage')?.classList.contains('open')) closeEventPage();
+  else if (document.getElementById('explorePage')?.classList.contains('open')) { if (typeof closeExplorePage === 'function') closeExplorePage(); }
   syncBottomNavState();
 };
 
@@ -3047,7 +3051,9 @@ function handleHashRoute() {
   if (!hash || hash === '#home') {
     goHome();
     return;
-  }
+  } else if (hash === '#explore') {
+  if (typeof openExplorePage === 'function') openExplorePage(false);
+}
 
   const allItems = [
     ...placesData,
