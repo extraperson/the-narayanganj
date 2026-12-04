@@ -1,5 +1,5 @@
 /* ==========================================================================
-   THE NARAYANGANJ - INTERACTIVE EXPLORE & UPAZILA MAP MODULE (OFFLINE-FIRST)
+   THE NARAYANGANJ - INTERACTIVE EXPLORE & OFFLINE GEOJSON MAP MODULE
    ========================================================================== */
 
 const NARAYANGANJ_REGIONS = {
@@ -53,7 +53,6 @@ const NARAYANGANJ_REGIONS = {
   }
 };
 
-// প্রতিটি উপজেলার অধীনস্থ পরিচিত এলাকার কিওয়ার্ড (ডেটা ম্যাচিং নির্ভুল করার জন্য)
 const REGION_KEYWORDS = {
   'চাষাড়া': ['চাষাড়া', 'চাষাড়া', 'সদর', 'নিতাইগঞ্জ', 'রেলগেট', 'খানপুর', 'মন্ডলপাড়া', 'আমলাপাড়া', 'গলাচিপা', 'জামতলা', 'কলেজ রোড', 'কালীর বাজার', 'টানবাজার', 'মিশনপাড়া'],
   'সিদ্ধিরগঞ্জ': ['সিদ্ধিরগঞ্জ', 'আদমজী', 'শিমরাইল', 'সাইনবোর্ড', 'চিটাগাং রোড', 'চট্টগ্রাম রোড', 'মৌচাক', 'সানারপাড়', 'গোদনাইল', 'জালকুড়ি'],
@@ -64,13 +63,190 @@ const REGION_KEYWORDS = {
   'আড়াইহাজার': ['আড়াইহাজার', 'আড়াইহাজার', 'গোপালদী', 'দুপ্তারা', 'বিশনন্দী', 'ব্রাহ্মন্দী', 'ফতেপুর']
 };
 
+const UPAZILA_COLORS = {
+  'রূপগঞ্জ': { fill: '#FDE68A', stroke: '#D97706', text: '#78350F' },
+  'আড়াইহাজার': { fill: '#DDD6FE', stroke: '#7C3AED', text: '#4C1D95' },
+  'সিদ্ধিরগঞ্জ': { fill: '#BAE6FD', stroke: '#0284C7', text: '#0C4A6E' },
+  'সোনারগাঁও': { fill: '#FED7AA', stroke: '#EA580C', text: '#7C2D12' },
+  'ফতুল্লা': { fill: '#FBCFE8', stroke: '#DB2777', text: '#831843' },
+  'চাষাড়া': { fill: '#BBF7D0', stroke: '#16A34A', text: '#064E3B' },
+  'বন্দর': { fill: '#A5F3FC', stroke: '#0891B2', text: '#164E63' }
+};
+
 let selectedExploreArea = 'সব এলাকা';
 let selectedExploreCat = 'সব';
+let geoMapInitialized = false;
+let mapProjectionBounds = null;
+
+function detectUpazilaFromProps(props) {
+  const raw = JSON.stringify(props || {}).toLowerCase();
+  if (raw.includes('rupgonj') || raw.includes('rupganj') || raw.includes('রূপগঞ্জ')) return 'রূপগঞ্জ';
+  if (raw.includes('araihazar') || raw.includes('আড়াইহাজার') || raw.includes('আড়াইহাজার')) return 'আড়াইহাজার';
+  if (raw.includes('siddhirganj') || raw.includes('সিদ্ধিরগঞ্জ')) return 'সিদ্ধিরগঞ্জ';
+  if (raw.includes('sonargaon') || raw.includes('সোনারগাঁও') || raw.includes('সোনারগাঁ')) return 'সোনারগাঁও';
+  if (raw.includes('fatullah') || raw.includes('ফতুল্লা')) return 'ফতুল্লা';
+  if (raw.includes('bandar') || raw.includes('বন্দর')) return 'বন্দর';
+  if (raw.includes('sadar') || raw.includes('narayanganj') || raw.includes('সদর') || raw.includes('চাষাড়া')) return 'চাষাড়া';
+  return 'চাষাড়া';
+}
+
+function projectCoord(lon, lat, bounds, width = 360, height = 320, pad = 18) {
+  const scaleX = (width - pad * 2) / (bounds.maxLon - bounds.minLon || 1);
+  const scaleY = (height - pad * 2) / (bounds.maxLat - bounds.minLat || 1);
+  const scale = Math.min(scaleX, scaleY);
+
+  const offsetX = (width - (bounds.maxLon - bounds.minLon) * scale) / 2;
+  const offsetY = (height - (bounds.maxLat - bounds.minLat) * scale) / 2;
+
+  const x = offsetX + (lon - bounds.minLon) * scale;
+  const y = height - (offsetY + (lat - bounds.minLat) * scale);
+  return [Number(x.toFixed(1)), Number(y.toFixed(1))];
+}
+
+function extractBoundsFromGeoJSON(geojson) {
+  let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
+  function scanCoords(coords) {
+    if (typeof coords[0] === 'number') {
+      if (coords[0] < minLon) minLon = coords[0];
+      if (coords[0] > maxLon) maxLon = coords[0];
+      if (coords[1] < minLat) minLat = coords[1];
+      if (coords[1] > maxLat) maxLat = coords[1];
+    } else {
+      coords.forEach(scanCoords);
+    }
+  }
+  (geojson.features || []).forEach(f => {
+    if (f.geometry && f.geometry.coordinates) scanCoords(f.geometry.coordinates);
+  });
+  return { minLon, maxLon, minLat, maxLat };
+}
+
+function geometryToSvgPath(geometry, bounds) {
+  if (!geometry || !geometry.coordinates) return '';
+  const type = geometry.type;
+  const coords = geometry.coordinates;
+
+  function ringToPath(ring) {
+    return ring.map((pt, idx) => {
+      const [x, y] = projectCoord(pt[0], pt[1], bounds);
+      return `${idx === 0 ? 'M' : 'L'}${x},${y}`;
+    }).join(' ');
+  }
+
+  if (type === 'Polygon') return coords.map(ring => ringToPath(ring) + ' Z').join(' ');
+  if (type === 'MultiPolygon') return coords.map(poly => poly.map(ring => ringToPath(ring) + ' Z').join(' ')).join(' ');
+  if (type === 'LineString') return ringToPath(coords);
+  if (type === 'MultiLineString') return coords.map(line => ringToPath(line)).join(' ');
+  return '';
+}
+
+async function initOfflineGeoMap() {
+  if (geoMapInitialized) return;
+  const svg = document.getElementById('ngSvgMap');
+  const statusBadge = document.getElementById('mapDataStatusBadge');
+  if (!svg) return;
+
+  try {
+    const adminRes = await fetch('narayanganj_admin.geojson');
+    if (!adminRes.ok) throw new Error('GeoJSON not found');
+    const adminData = await adminRes.json();
+
+    mapProjectionBounds = extractBoundsFromGeoJSON(adminData);
+    svg.innerHTML = '';
+
+    // ১. নদ-নদী ও রাস্তাঘাট লেয়ার
+    let roadsLayerHtml = '';
+    try {
+      const roadsRes = await fetch('narayanganj_roads.geojson');
+      if (roadsRes.ok) {
+        const roadsData = await roadsRes.json();
+        (roadsData.features || []).forEach(f => {
+          const p = f.properties || {};
+          const d = geometryToSvgPath(f.geometry, mapProjectionBounds);
+          if (!d) return;
+
+          if (p.waterway) {
+            roadsLayerHtml += `<path d="${d}" fill="none" stroke="#60A5FA" stroke-width="3.5" stroke-linecap="round" opacity="0.8" />`;
+          } else if (p.highway === 'motorway' || p.highway === 'trunk' || p.highway === 'primary') {
+            roadsLayerHtml += `<path d="${d}" fill="none" stroke="#EF4444" stroke-width="1.6" stroke-linecap="round" opacity="0.85" />`;
+          } else if (p.highway === 'secondary' || p.highway === 'tertiary') {
+            roadsLayerHtml += `<path d="${d}" fill="none" stroke="#F97316" stroke-width="1" opacity="0.75" />`;
+          }
+        });
+      }
+    } catch (e) {}
+
+    // ২. উপজেলার আসল সীমানা রেন্ডার
+    const regionGroups = {};
+    (adminData.features || []).forEach(f => {
+      const upazila = detectUpazilaFromProps(f.properties);
+      const d = geometryToSvgPath(f.geometry, mapProjectionBounds);
+      if (!d) return;
+      if (!regionGroups[upazila]) regionGroups[upazila] = [];
+      regionGroups[upazila].push(d);
+    });
+
+    Object.keys(regionGroups).forEach(upazila => {
+      const colors = UPAZILA_COLORS[upazila] || UPAZILA_COLORS['চাষাড়া'];
+      const combinedPath = regionGroups[upazila].join(' ');
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      g.setAttribute('class', 'map-region');
+      g.setAttribute('data-area', upazila);
+      g.style.cursor = 'pointer';
+      g.style.transition = 'opacity 0.35s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1)';
+      g.onclick = () => selectExploreArea(upazila);
+
+      g.innerHTML = `<path class="region-shape" d="${combinedPath}" fill="${colors.fill}" stroke="${colors.stroke}" stroke-width="1.2" stroke-linejoin="round" />`;
+      svg.appendChild(g);
+
+      const bbox = g.getBBox();
+      const cx = (bbox.x + bbox.width / 2).toFixed(1);
+      const cy = (bbox.y + bbox.height / 2).toFixed(1);
+      g.setAttribute('data-cx', cx);
+      g.setAttribute('data-cy', cy);
+
+      const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      label.setAttribute('x', cx);
+      label.setAttribute('y', cy);
+      label.setAttribute('text-anchor', 'middle');
+      label.setAttribute('dominant-baseline', 'middle');
+      label.setAttribute('font-size', '11');
+      label.setAttribute('font-weight', '800');
+      label.setAttribute('fill', colors.text);
+      label.style.pointerEvents = 'none';
+      label.textContent = upazila === 'চাষাড়া' ? 'সদর / চাষাড়া' : upazila;
+      g.appendChild(label);
+    });
+
+    // ৩. রাস্তাঘাট ও নদীর ওভারলে
+    if (roadsLayerHtml) {
+      const roadGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      roadGroup.setAttribute('id', 'geoRoadsOverlay');
+      roadGroup.style.pointerEvents = 'none';
+      roadGroup.innerHTML = roadsLayerHtml;
+      svg.appendChild(roadGroup);
+    }
+
+    if (statusBadge) {
+      statusBadge.innerText = 'GeoJSON অফলাইন ম্যাপ';
+      statusBadge.style.background = '#DCFCE7';
+      statusBadge.style.color = '#166534';
+    }
+    geoMapInitialized = true;
+  } catch (err) {
+    if (statusBadge) {
+      statusBadge.innerText = 'GeoJSON লোড ত্রুটি (লাইভ সার্ভারে দেখুন)';
+      statusBadge.style.background = '#FEF3C7';
+      statusBadge.style.color = '#92400E';
+    }
+  }
+}
 
 function openExplorePage(push = true) {
   const page = document.getElementById('explorePage');
   if (!page) return;
 
+  initOfflineGeoMap();
   renderExploreInfoBox();
   renderExploreListings();
 
@@ -102,12 +278,15 @@ function selectExploreArea(areaKey) {
   selectedExploreArea = areaKey;
   const svg = document.getElementById('ngSvgMap');
   const resetBtn = document.getElementById('resetMapZoomBtn');
+  const roadsOverlay = document.getElementById('geoRoadsOverlay');
 
   if (resetBtn) {
     resetBtn.style.display = (areaKey === 'সব এলাকা') ? 'none' : 'inline-flex';
   }
 
-  // ১. SVG ম্যাপ জুম-ইন ফোকাস ও অন্যান্য উপজেলা হাইড করার অ্যানিমেশন
+  // সিলেক্ট করা উপজেলার অধীনস্থ অঞ্চল (সিদ্ধিরগঞ্জ ও ফতুল্লা গ্যাডম ম্যাপে সদরের ভেতর থাকে)
+  const mapTargetArea = (areaKey === 'সিদ্ধিরগঞ্জ' || areaKey === 'ফতুল্লা') ? 'চাষাড়া' : areaKey;
+
   document.querySelectorAll('#ngSvgMap .map-region').forEach(el => {
     const regionName = el.getAttribute('data-area');
     const shape = el.querySelector('.region-shape');
@@ -116,29 +295,39 @@ function selectExploreArea(areaKey) {
       el.style.opacity = '1';
       el.style.pointerEvents = 'auto';
       el.style.transform = 'translate(0px, 0px) scale(1)';
-      if (shape) shape.style.strokeWidth = '1.5';
-    } else if (regionName === areaKey) {
-      // সিলেক্ট করা উপজেলাকে মাঝখানে (180, 135) এনে বড় করা
+      if (shape) shape.style.strokeWidth = '1.2';
+    } else if (regionName === mapTargetArea) {
       const cx = parseFloat(el.getAttribute('data-cx') || '180');
-      const cy = parseFloat(el.getAttribute('data-cy') || '135');
+      const cy = parseFloat(el.getAttribute('data-cy') || '160');
       const scale = 1.65;
       const tx = 180 - cx * scale;
-      const ty = 135 - cy * scale;
+      const ty = 160 - cy * scale;
 
-      if (svg) svg.appendChild(el); // সবার উপরে নিয়ে আসা
+      if (svg) svg.appendChild(el);
+      if (roadsOverlay && svg) svg.appendChild(roadsOverlay);
+
       el.style.opacity = '1';
       el.style.pointerEvents = 'auto';
       el.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
-      if (shape) shape.style.strokeWidth = '2.5';
+      if (shape) shape.style.strokeWidth = '2';
+
+      if (roadsOverlay) {
+        roadsOverlay.style.transition = 'opacity 0.35s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1)';
+        roadsOverlay.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+        roadsOverlay.style.opacity = '0.9';
+      }
     } else {
-      // বাকি উপজেলাগুলো পেছন থেকে হাইড হয়ে যাবে
       el.style.opacity = '0.08';
       el.style.pointerEvents = 'none';
       el.style.transform = 'scale(0.92)';
     }
   });
 
-  // ২. উপজেলা চিপস হাইলাইট আপডেট
+  if (areaKey === 'সব এলাকা' && roadsOverlay) {
+    roadsOverlay.style.transform = 'translate(0px, 0px) scale(1)';
+    roadsOverlay.style.opacity = '1';
+  }
+
   const chipBar = document.getElementById('exploreAreaChips');
   if (chipBar) {
     chipBar.querySelectorAll('.area-chip').forEach(chip => {
@@ -171,7 +360,6 @@ function renderExploreInfoBox() {
 function getExploreCachedData() {
   let combined = [];
 
-  // ডাক্তারদের ব্যক্তিগত চেম্বার (doctorsData) বাদ দিয়ে বাকি সব প্রাতিষ্ঠানিক ডেটা নেওয়া হচ্ছে
   if (typeof placesData !== 'undefined' && Array.isArray(placesData)) {
     combined = [
       ...placesData,
@@ -185,7 +373,6 @@ function getExploreCachedData() {
     ];
   }
 
-  // মেমোরি খালি থাকলে সরাসরি অফলাইন ক্যাশ থেকে পড়া হবে
   if (combined.length === 0) {
     try {
       const rawCache = localStorage.getItem('the_narayanganj_offline_cache');
@@ -211,7 +398,6 @@ function getExploreCachedData() {
 function matchExploreUpazila(item, selectedArea) {
   if (selectedArea === 'সব এলাকা') return true;
 
-  // সব সম্ভাব্য লোকেশন ফিল্ড একত্রিত করা (শিক্ষা প্রতিষ্ঠানের upazila ও পরিবহনের boarding_point সহ)
   const searchableLocation = [
     item.area || '',
     item.upazila || '',
@@ -307,7 +493,6 @@ function renderExploreListings() {
     return;
   }
 
-  // সর্বাধিক ৫০টি কার্ড রেন্ডার করা হবে যাতে অফলাইন স্ক্রল স্মুথ থাকে
   filtered.slice(0, 50).forEach(item => {
     if (item.destination || (item.category || '').includes('পরিবহন')) {
       renderExploreTransportCard(item, container);
